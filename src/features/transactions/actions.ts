@@ -154,6 +154,46 @@ export async function deleteTransaction(id: string, scope: DeleteScope = 'single
   return success(undefined);
 }
 
+/**
+ * Exclusão em massa por ids. Se algum selecionado for transferência, apaga
+ * também a contraparte (evita metade órfã). Escopo garantido pela RLS.
+ */
+export async function deleteManyTransactions(ids: string[]): Promise<ActionResult<{ removed: number }>> {
+  if (ids.length === 0) return success({ removed: 0 });
+
+  const supabase = await createClient();
+  const { data: rows } = await supabase
+    .from('transactions')
+    .select('transfer_group_id')
+    .in('id', ids);
+  const groupIds = [...new Set((rows ?? []).map((r) => r.transfer_group_id).filter((g): g is string => g !== null))];
+
+  const { error, count } = await supabase.from('transactions').delete({ count: 'exact' }).in('id', ids);
+  if (error) return failure(errorMessage(error));
+
+  if (groupIds.length > 0) {
+    await supabase.from('transactions').delete().in('transfer_group_id', groupIds);
+  }
+
+  revalidateFinancials();
+  return success({ removed: count ?? ids.length });
+}
+
+/** Aplica uma categoria a vários lançamentos de uma vez. */
+export async function categorizeManyTransactions(
+  ids: string[],
+  categoryId: string | null,
+): Promise<ActionResult> {
+  if (ids.length === 0) return success(undefined);
+
+  const supabase = await createClient();
+  const { error } = await supabase.from('transactions').update({ category_id: categoryId }).in('id', ids);
+  if (error) return failure(errorMessage(error));
+
+  revalidateFinancials();
+  return success(undefined);
+}
+
 export async function createTransfer(input: unknown): Promise<ActionResult> {
   const parsed = transferSchema.safeParse(input);
   if (!parsed.success) return zodFailure(parsed.error);

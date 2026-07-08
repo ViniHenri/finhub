@@ -165,7 +165,7 @@ export interface Database {
           category_id: string | null; transfer_group_id: string | null;
           installment_group_id: string | null; installment_number: number | null;
           recurring_rule_id: string | null; responsible_user_id: string | null;
-          notes: string | null; import_hash: string | null; created_by: string;
+          notes: string | null; import_hash: string | null; import_batch_id: string | null; created_by: string;
           created_at: string; updated_at: string;
         };
         Insert: {
@@ -175,7 +175,7 @@ export interface Database {
           category_id?: string | null; transfer_group_id?: string | null;
           installment_group_id?: string | null; installment_number?: number | null;
           recurring_rule_id?: string | null; responsible_user_id?: string | null;
-          notes?: string | null; import_hash?: string | null; created_by: string;
+          notes?: string | null; import_hash?: string | null; import_batch_id?: string | null; created_by: string;
           created_at?: string; updated_at?: string;
         };
         Update: {
@@ -185,7 +185,7 @@ export interface Database {
           category_id?: string | null; transfer_group_id?: string | null;
           installment_group_id?: string | null; installment_number?: number | null;
           recurring_rule_id?: string | null; responsible_user_id?: string | null;
-          notes?: string | null; import_hash?: string | null; created_by?: string;
+          notes?: string | null; import_hash?: string | null; import_batch_id?: string | null; created_by?: string;
           created_at?: string; updated_at?: string;
         };
         Relationships: [];

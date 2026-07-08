@@ -3,21 +3,26 @@
 import { useMemo, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import {
-  ArrowLeftRight, CalendarClock, CreditCard, MoreHorizontal, Pencil, Trash2,
+  ArrowLeftRight, CalendarClock, Check, CircleDashed, CreditCard, MoreHorizontal,
+  Pencil, Trash2, X,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
 import { formatBRL } from '@/core/money';
 import { formatDateBR, todayISO } from '@/core/dates';
 import { isOverdue } from '@/core/types';
-import type { Member, Transaction } from '@/core/types';
+import type { Category, Member, Transaction } from '@/core/types';
 import { cn } from '@/lib/utils';
-import { deleteTransaction, toggleTransactionStatus } from '../actions';
+import {
+  categorizeManyTransactions, deleteManyTransactions, deleteTransaction, toggleTransactionStatus,
+} from '../actions';
 import { TransactionDialog, type TransactionDialogData } from './transaction-dialog';
 
 function amountColor(t: Transaction): string {
@@ -42,8 +47,11 @@ export function TransactionsTable({
   members: Member[];
 }) {
   const [editTx, setEditTx] = useState<Transaction | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
   const today = todayISO();
+
+  const categories: Category[] = dialogData.categories;
 
   const groups = useMemo(() => {
     const byDay = new Map<string, Transaction[]>();
@@ -53,7 +61,26 @@ export function TransactionsTable({
     return [...byDay.entries()];
   }, [transactions]);
 
-  function toggle(t: Transaction) {
+  const allSelected = transactions.length > 0 && selected.size === transactions.length;
+
+  function toggleSelect(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    setSelected(allSelected ? new Set() : new Set(transactions.map((t) => t.id)));
+  }
+
+  function clearSelection() {
+    setSelected(new Set());
+  }
+
+  function toggleStatus(t: Transaction) {
     startTransition(async () => {
       const result = await toggleTransactionStatus(t.id);
       if (!result.ok) toast.error(result.error);
@@ -68,6 +95,30 @@ export function TransactionsTable({
     });
   }
 
+  function bulkDelete() {
+    const ids = [...selected];
+    startTransition(async () => {
+      const result = await deleteManyTransactions(ids);
+      if (!result.ok) toast.error(result.error);
+      else {
+        toast.success(`${result.data.removed} lançamento(s) excluído(s).`);
+        clearSelection();
+      }
+    });
+  }
+
+  function bulkCategorize(categoryId: string | null) {
+    const ids = [...selected];
+    startTransition(async () => {
+      const result = await categorizeManyTransactions(ids, categoryId);
+      if (!result.ok) toast.error(result.error);
+      else {
+        toast.success(`${ids.length} lançamento(s) recategorizado(s).`);
+        clearSelection();
+      }
+    });
+  }
+
   function memberInitial(userId: string | null): string | null {
     if (!userId) return null;
     const member = members.find((m) => m.userId === userId);
@@ -76,6 +127,47 @@ export function TransactionsTable({
 
   return (
     <>
+      {/* barra de ações em massa — só aparece com algo selecionado */}
+      {selected.size > 0 && (
+        <div className="sticky top-14 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2 shadow-sm">
+          <span className="text-sm font-medium">{selected.size} selecionado(s)</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-muted-foreground">categoria:</span>
+            <Select onValueChange={(v) => bulkCategorize(v === 'none' ? null : v)}>
+              <SelectTrigger size="sm" className="h-7 w-40 text-xs">
+                <SelectValue placeholder="Definir…" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Sem categoria</SelectItem>
+                {categories
+                  .filter((c) => !c.archived)
+                  .map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button variant="destructive" size="sm" className="h-7" disabled={pending} onClick={bulkDelete}>
+            <Trash2 className="size-3.5" /> Excluir {selected.size}
+          </Button>
+          <Button variant="ghost" size="sm" className="h-7" onClick={clearSelection}>
+            <X className="size-3.5" /> Limpar
+          </Button>
+        </div>
+      )}
+
+      {/* selecionar todos */}
+      <div className="mb-2 flex items-center gap-2 px-1">
+        <Checkbox
+          checked={allSelected}
+          onCheckedChange={toggleSelectAll}
+          aria-label="Selecionar todos"
+        />
+        <span className="text-xs text-muted-foreground">
+          {allSelected ? 'Todos selecionados' : `Selecionar todos (${transactions.length})`}
+        </span>
+      </div>
+
       <div className="overflow-hidden rounded-lg border bg-card">
         {groups.map(([date, items]) => (
           <div key={date}>
@@ -86,40 +178,36 @@ export function TransactionsTable({
               {items.map((t) => {
                 const overdue = isOverdue(t, today);
                 const isTransfer = t.type === 'transfer_in' || t.type === 'transfer_out';
+                const canToggleStatus = !isTransfer && !t.card;
+                const isChecked = selected.has(t.id);
                 return (
                   <li
                     key={t.id}
                     className={cn(
                       'group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent/40',
-                      t.status === 'pending' && 'bg-pending/5',
+                      isChecked && 'bg-primary/5',
+                      t.status === 'pending' && !isChecked && 'bg-pending/5',
                     )}
                   >
-                    {/* status (só p/ lançamentos de conta, não transferência) */}
-                    {!isTransfer && !t.card ? (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span>
-                            <Checkbox
-                              checked={t.status === 'cleared'}
-                              disabled={pending}
-                              onCheckedChange={() => toggle(t)}
-                              aria-label={t.status === 'cleared' ? 'Marcar como pendente' : 'Marcar como pago'}
-                            />
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          {t.status === 'cleared' ? 'Efetivado — clique para voltar a pendente' : 'Pendente — clique para efetivar'}
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      <span className="flex size-4 items-center justify-center">
-                        {isTransfer ? (
-                          <ArrowLeftRight className="size-3.5 text-transfer" />
-                        ) : (
-                          <CreditCard className="size-3.5 text-muted-foreground" />
-                        )}
-                      </span>
-                    )}
+                    {/* seleção em massa */}
+                    <Checkbox
+                      checked={isChecked}
+                      onCheckedChange={() => toggleSelect(t.id)}
+                      aria-label={`Selecionar ${t.description}`}
+                    />
+
+                    {/* ícone de tipo/status */}
+                    <span className="flex size-4 items-center justify-center">
+                      {isTransfer ? (
+                        <ArrowLeftRight className="size-3.5 text-transfer" />
+                      ) : t.card ? (
+                        <CreditCard className="size-3.5 text-muted-foreground" />
+                      ) : t.status === 'pending' ? (
+                        <CircleDashed className="size-3.5 text-pending" />
+                      ) : (
+                        <Check className="size-3.5 text-income" />
+                      )}
+                    </span>
 
                     <span
                       className="size-2.5 shrink-0 rounded-full"
@@ -182,6 +270,16 @@ export function TransactionsTable({
                             <Pencil className="size-4" /> Editar
                           </DropdownMenuItem>
                         )}
+                        {canToggleStatus && (
+                          <DropdownMenuItem onSelect={() => toggleStatus(t)}>
+                            {t.status === 'cleared' ? (
+                              <><CircleDashed className="size-4" /> Marcar como pendente</>
+                            ) : (
+                              <><Check className="size-4" /> Marcar como pago</>
+                            )}
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
                         {isTransfer ? (
                           <DropdownMenuItem variant="destructive" onSelect={() => remove(t, 'transfer_pair')}>
                             <Trash2 className="size-4" /> Excluir transferência

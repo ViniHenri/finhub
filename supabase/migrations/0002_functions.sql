@@ -357,16 +357,16 @@ begin
       if v_batch.card_id is not null then
         v_invoice := public.get_or_create_invoice(v_batch.card_id, (r ->> 'date')::date);
         insert into public.transactions (household_id, type, status, description, amount_cents, date,
-          card_id, invoice_id, category_id, import_hash, created_by)
+          card_id, invoice_id, category_id, import_hash, import_batch_id, created_by)
         values (v_batch.household_id, (r ->> 'type')::public.transaction_type, 'cleared',
           r ->> 'description', (r ->> 'amount_cents')::bigint, (r ->> 'date')::date,
-          v_batch.card_id, v_invoice, nullif(r ->> 'category_id', '')::uuid, r ->> 'import_hash', auth.uid());
+          v_batch.card_id, v_invoice, nullif(r ->> 'category_id', '')::uuid, r ->> 'import_hash', p_batch_id, auth.uid());
       else
         insert into public.transactions (household_id, type, status, description, amount_cents, date,
-          account_id, category_id, import_hash, created_by)
+          account_id, category_id, import_hash, import_batch_id, created_by)
         values (v_batch.household_id, (r ->> 'type')::public.transaction_type, 'cleared',
           r ->> 'description', (r ->> 'amount_cents')::bigint, (r ->> 'date')::date,
-          v_batch.account_id, nullif(r ->> 'category_id', '')::uuid, r ->> 'import_hash', auth.uid());
+          v_batch.account_id, nullif(r ->> 'category_id', '')::uuid, r ->> 'import_hash', p_batch_id, auth.uid());
       end if;
       v_count := v_count + 1;
     exception when unique_violation then

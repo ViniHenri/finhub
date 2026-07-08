@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/select';
 import { toCents } from '@/core/money';
 import type { Institution } from '@/core/types';
+import { MoneyInput } from '@/features/shared/components/money-input';
 import { completeOnboarding } from '../actions';
 
 const STEPS = [
@@ -148,7 +149,7 @@ export function OnboardingFlow({
             </div>
             <div className="space-y-2">
               <Label htmlFor="balance">Saldo atual</Label>
-              <Input id="balance" inputMode="decimal" placeholder="0,00" value={initialBalance} onChange={(e) => setInitialBalance(e.target.value)} />
+              <MoneyInput id="balance" value={initialBalance} onChange={(e) => setInitialBalance(e.target.value)} />
             </div>
           </div>
         </div>
@@ -179,7 +180,7 @@ export function OnboardingFlow({
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="limit">Limite</Label>
-                  <Input id="limit" inputMode="decimal" placeholder="5.000,00" value={cardLimit} onChange={(e) => setCardLimit(e.target.value)} />
+                  <MoneyInput id="limit" value={cardLimit} onChange={(e) => setCardLimit(e.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="closing">Fecha dia</Label>

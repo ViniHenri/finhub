@@ -34,15 +34,22 @@ export async function createImportBatch(input: unknown): Promise<ActionResult<{ 
   const session = await requireSession();
   const supabase = await createClient();
 
-  const { rows: parsedRows, errors } = d.format === 'csv'
+  const { rows: rawRows, errors } = d.format === 'csv'
     ? parseCsvStatement(d.content)
     : parseOfxStatement(d.content);
 
-  if (parsedRows.length === 0) {
+  if (rawRows.length === 0) {
     return failure(
       `Nenhuma transação reconhecida no arquivo. ${errors[0] ? `Detalhe: ${errors[0].message}` : ''}`,
     );
   }
+
+  // Convenção de sinal invertida na fatura do cartão: no extrato de conta um
+  // valor negativo é despesa; na fatura do cartão a COMPRA vem positiva e o
+  // negativo é pagamento/estorno. Para cartão, invertemos income <-> expense.
+  const parsedRows = d.cardId
+    ? rawRows.map((r) => ({ ...r, type: r.type === 'expense' ? ('income' as const) : ('expense' as const) }))
+    : rawRows;
 
   const sourceId = d.accountId ?? d.cardId!;
   const withHash = parsedRows.map((r) => ({
@@ -157,4 +164,28 @@ export async function discardImportBatch(batchId: string): Promise<ActionResult>
 
   revalidatePath('/importar');
   return success(undefined);
+}
+
+/**
+ * Remove um lote do histórico. Se ele já foi importado, apaga também os
+ * lançamentos que vieram dele (via import_batch_id). Escopo garantido pela RLS.
+ */
+export async function removeImportBatch(batchId: string): Promise<ActionResult<{ removed: number }>> {
+  const supabase = await createClient();
+
+  const { count, error: delTxError } = await supabase
+    .from('transactions')
+    .delete({ count: 'exact' })
+    .eq('import_batch_id', batchId);
+  if (delTxError) return failure(errorMessage(delTxError));
+
+  const { error: delBatchError } = await supabase.from('import_batches').delete().eq('id', batchId);
+  if (delBatchError) return failure(errorMessage(delBatchError));
+
+  revalidatePath('/importar');
+  revalidatePath('/transacoes');
+  revalidatePath('/dashboard');
+  revalidatePath('/cartoes');
+  revalidatePath('/contas');
+  return success({ removed: count ?? 0 });
 }

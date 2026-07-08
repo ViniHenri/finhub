@@ -4,6 +4,7 @@ import { formatDateBR } from '@/core/dates';
 import { listAccounts } from '@/features/accounts/queries';
 import { listCards } from '@/features/cards/queries';
 import { ImportUploader } from '@/features/imports/components/import-uploader';
+import { RemoveBatchButton } from '@/features/imports/components/remove-batch-button';
 import { PageHeader } from '@/features/shared/components/page-header';
 import { requireSession } from '@/features/shared/session';
 import { Badge } from '@/components/ui/badge';
@@ -60,6 +61,11 @@ export default async function ImportPage() {
                 >
                   {STATUS_LABEL[batch.status]}
                 </Badge>
+                <RemoveBatchButton
+                  batchId={batch.id}
+                  fileName={batch.file_name}
+                  imported={batch.status === 'confirmed' ? batch.rows_imported : 0}
+                />
               </li>
             ))}
           </ul>
