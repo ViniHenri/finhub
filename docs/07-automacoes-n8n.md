@@ -18,6 +18,9 @@ tempo constante). Gere um valor forte (`openssl rand -hex 32`) e configure o mes
 | `/api/cron/close-invoices` | POST | Fecha faturas com fechamento vencido (idempotente) | Diária, 05:05 |
 | `/api/cron/reminders?days=3` | POST | Retorna vencimentos (contas + faturas) dos próximos N dias | Diária, 08:00 |
 | `/api/webhooks/n8n` | POST | Comandos: `{householdId, action: 'mark_paid', query}` | por evento |
+| `/api/cron/sync-bank` | POST | Sincroniza Nubank via Open Finance (Pluggy) sem duplicar — ver `08-sincronizacao-bancaria.md` | Diária, 06:00 |
+
+> `/api/webhooks/apple-pay` (Atalho do iPhone) usa outro header secret, `SHORTCUT_SECRET` — ver doc 08.
 
 ## Fluxos n8n
 

@@ -9,6 +9,7 @@ const TABS = [
   { href: '/configuracoes/familia', label: 'Família' },
   { href: '/configuracoes/categorias', label: 'Categorias' },
   { href: '/configuracoes/regras', label: 'Regras' },
+  { href: '/configuracoes/integracoes', label: 'Integrações' },
   { href: '/configuracoes/dados', label: 'Dados' },
 ];
 

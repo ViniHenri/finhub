@@ -15,6 +15,8 @@ export type RecurrenceFreq = 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type RuleSource = 'user' | 'ai' | 'system';
 export type ImportFormat = 'csv' | 'ofx';
 export type ImportStatus = 'reviewing' | 'confirmed' | 'discarded';
+export type BankLinkProvider = 'pluggy' | 'apple_pay';
+export type TransactionOrigin = 'pluggy' | 'apple_pay';
 
 export interface Database {
   public: {
@@ -165,7 +167,8 @@ export interface Database {
           category_id: string | null; transfer_group_id: string | null;
           installment_group_id: string | null; installment_number: number | null;
           recurring_rule_id: string | null; responsible_user_id: string | null;
-          notes: string | null; import_hash: string | null; import_batch_id: string | null; created_by: string;
+          notes: string | null; import_hash: string | null; import_batch_id: string | null;
+          origin: TransactionOrigin | null; external_id: string | null; created_by: string;
           created_at: string; updated_at: string;
         };
         Insert: {
@@ -175,7 +178,8 @@ export interface Database {
           category_id?: string | null; transfer_group_id?: string | null;
           installment_group_id?: string | null; installment_number?: number | null;
           recurring_rule_id?: string | null; responsible_user_id?: string | null;
-          notes?: string | null; import_hash?: string | null; import_batch_id?: string | null; created_by: string;
+          notes?: string | null; import_hash?: string | null; import_batch_id?: string | null;
+          origin?: TransactionOrigin | null; external_id?: string | null; created_by: string;
           created_at?: string; updated_at?: string;
         };
         Update: {
@@ -185,7 +189,8 @@ export interface Database {
           category_id?: string | null; transfer_group_id?: string | null;
           installment_group_id?: string | null; installment_number?: number | null;
           recurring_rule_id?: string | null; responsible_user_id?: string | null;
-          notes?: string | null; import_hash?: string | null; import_batch_id?: string | null; created_by?: string;
+          notes?: string | null; import_hash?: string | null; import_batch_id?: string | null;
+          origin?: TransactionOrigin | null; external_id?: string | null; created_by?: string;
           created_at?: string; updated_at?: string;
         };
         Relationships: [];
@@ -262,6 +267,24 @@ export interface Database {
         };
         Relationships: [];
       };
+      bank_links: {
+        Row: {
+          id: string; household_id: string; provider: BankLinkProvider; external_id: string; label: string;
+          account_id: string | null; card_id: string | null; created_by: string;
+          last_synced_at: string | null; last_error: string | null; created_at: string;
+        };
+        Insert: {
+          id?: string; household_id: string; provider: BankLinkProvider; external_id: string; label: string;
+          account_id?: string | null; card_id?: string | null; created_by: string;
+          last_synced_at?: string | null; last_error?: string | null; created_at?: string;
+        };
+        Update: {
+          id?: string; household_id?: string; provider?: BankLinkProvider; external_id?: string; label?: string;
+          account_id?: string | null; card_id?: string | null; created_by?: string;
+          last_synced_at?: string | null; last_error?: string | null; created_at?: string;
+        };
+        Relationships: [];
+      };
       ai_insights: {
         Row: { id: string; household_id: string; kind: string; title: string; body: string; dismissed_at: string | null; created_at: string };
         Insert: { id?: string; household_id: string; kind: string; title: string; body: string; dismissed_at?: string | null; created_at?: string };
@@ -330,6 +353,8 @@ export interface Database {
       rule_source: RuleSource;
       import_format: ImportFormat;
       import_status: ImportStatus;
+      bank_link_provider: BankLinkProvider;
+      transaction_origin: TransactionOrigin;
     };
     CompositeTypes: Record<string, never>;
   };

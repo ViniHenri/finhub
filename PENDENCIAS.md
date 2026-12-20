@@ -53,6 +53,15 @@ os itens 1–4 estarem feitos (são ~20 minutos). Vá marcando conforme concluir
 - [ ] Webhook "paguei X" → `POST /api/webhooks/n8n` (precisa do `HOUSEHOLD_ID`, visível na tabela `households`)
 - [ ] Sem n8n ainda? Os dois primeiros jobs rodam com Vercel Cron (instruções no mesmo doc)
 
+## 6b. Nubank automático (Open Finance + Atalho do iPhone) — guia em `docs/08-sincronizacao-bancaria.md`
+
+- [ ] Rodar `supabase/migrations/0006_bank_sync.sql` no SQL Editor
+- [ ] Criar conta no Meu Pluggy, conectar o Nubank e copiar Client ID, Client Secret e Item ID
+- [ ] Configurar `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET` e `SHORTCUT_SECRET` no deploy
+- [ ] Configurações → Integrações: vincular conta e cartão do Nubank; Sincronizar agora
+- [ ] n8n: job diário 06:00 → `POST /api/cron/sync-bank`
+- [ ] iPhone: automação "Transação" da Carteira → `POST /api/webhooks/apple-pay`
+
 ## 7. Recomendado (não bloqueia nada)
 
 - [ ] Com o Supabase de pé, gerar os tipos reais do banco (substitui o arquivo escrito à mão):
